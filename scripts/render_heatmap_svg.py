@@ -1,24 +1,14 @@
-"""Render data/contributions.json as the classic 53x7 calendar of rounded boxes.
-
-Reveals once with a diagonal, line-after-line slide-down (CSS keyframes that
-play on load, then freeze -- no looping glow), plus a Less->More legend and a
-stats footer. Writes `contrib-heatmap.svg`.
-
-    python scripts/render_heatmap_svg.py
-"""
+"""Fit the animated Platane/snk grid into the Jenesyx terminal frame."""
 
 import json
-import os
+from xml.etree import ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent.parent
 
-PALETTE = ["#161b22", "#0e4429", "#006d32",
-           "#26a641", "#39d353", "#69f0a0"]
-#          none -> brightest (level 5 is a neon top end)
-
+PALETTE = ["#202833", "#19865b", "#26b961", "#45e574", "#adffb5"]
 CELL = 12
 GAP = 3
 PITCH = CELL + GAP
@@ -26,7 +16,7 @@ PAD_L = 44
 PAD_R = 24
 BAR_H = 38
 MONTH_Y = 60
-GRID_T = 68
+GRID_T = 86
 GRID_H = 7 * PITCH - GAP
 
 BG = "#0d1117"
@@ -48,15 +38,21 @@ def col_row(day: date, origin: date) -> tuple[int, int]:
     return (day - origin).days // 7, row
 
 
-def top_level_cutoff(days: list[dict]) -> int:
-    """Counts at or above this get the neon level-5 colour."""
-    hot = sorted(d["count"] for d in days if d["count"] > 0)
-    if len(hot) < 20:
-        return 10 ** 9
-    return max(hot[int(len(hot) * 0.97)], 8)
+def snake_grid(svg: str) -> str:
+    """Map the 16px snake grid onto the terminal's 15px calendar spacing."""
+    root = ET.fromstring(svg)
+    if not root.get("viewBox", "").startswith("-16 -32 ") or "@keyframes" not in svg:
+        raise ValueError("Unexpected Platane/snk format")
+    content = svg[svg.index("<style>"):svg.rindex("</svg>")]
+    scale = PITCH / 16
+    # The first cell starts at (2, 2). Leave room above it for the snake.
+    return (
+        f'<g transform="translate({PAD_L - 2*scale} {GRID_T - 2*scale}) scale({scale})">'
+        f'{content}</g>'
+    )
 
 
-def build(payload: dict, static: bool) -> str:
+def build(payload: dict, snake: str) -> str:
     days = payload["days"]
     stats = payload["stats"]
 
@@ -66,11 +62,10 @@ def build(payload: dict, static: bool) -> str:
 
     grid_w = weeks * PITCH - GAP
     width = PAD_L + grid_w + PAD_R
-    legend_y = GRID_T + GRID_H + 28
+    legend_y = GRID_T + GRID_H + 36
     footer_y = legend_y + 30
     height = footer_y + 22
 
-    cutoff = top_level_cutoff(days)
     parts = [
         f'<rect width="{width}" height="{height}" rx="10" fill="{BG}"/>',
         f'<path d="M0 10a10 10 0 0 1 10-10h{width - 20}a10 10 0 0 1 10 10v{BAR_H - 10}H0z" fill="{BAR}"/>',
@@ -101,24 +96,9 @@ def build(payload: dict, static: bool) -> str:
         elif day.month != last_month:
             last_month = day.month
 
-    for entry in days:
-        day = date.fromisoformat(entry["date"])
-        week, row = col_row(day, origin)
-        level = entry["level"]
-        if level >= 4 and entry["count"] >= cutoff:
-            level = 5
-        x = PAD_L + week * PITCH
-        y = GRID_T + row * PITCH
-        delay = "" if static else f' style="animation-delay:{week * 0.017 + row * 0.045:.3f}s"'
-        cls = "" if static else ' class="c"'
-        plural = "" if entry["count"] == 1 else "s"
-        parts.append(
-            f'<rect{cls}{delay} x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="2.5" '
-            f'fill="{PALETTE[level]}" stroke="{STROKE}" stroke-width="0.5">'
-            f'<title>{entry["count"]} contribution{plural} on {entry["date"]}</title></rect>'
-        )
+    parts.append(snake_grid(snake))
 
-    legend_w = 6 * 17 + 74
+    legend_w = len(PALETTE) * 17 + 74
     lx = width - PAD_R - legend_w
     parts.append(f'<text x="{lx}" y="{legend_y + 10}" font-size="11" fill="{DIM}">Less</text>')
     for i, color in enumerate(PALETTE):
@@ -134,7 +114,7 @@ def build(payload: dict, static: bool) -> str:
     parts.append(
         f'<text x="{PAD_L}" y="{legend_y + 10}" font-size="13" fill="{VAL}">'
         f'<tspan fill="{KEY}" font-weight="700">{payload["total"]:,}</tspan>'
-        f' contributions in the last year</text>'
+        f' contributions · {stats["active_days"]} active days</text>'
     )
     best = stats["best_day"]
     footer = (
@@ -147,14 +127,17 @@ def build(payload: dict, static: bool) -> str:
         f'<text x="{PAD_L}" y="{footer_y + 4}" font-size="11" fill="{DIM}">{escape(footer)}</text>'
     )
 
-    style = "" if static else (
-        # animation-fill-mode:both (not forwards) hides the cell during its
-        # delay, and leaves the grid fully drawn where animations never run.
+    # Active cells dim after the snake visits them, preserving the calendar.
+    colors = "".join(f"--c{i}:{color};" for i, color in enumerate(PALETTE))
+    style = (
         "<style>"
-        "@keyframes drop{from{opacity:0;transform:translateY(-9px)}"
-        "to{opacity:1;transform:translateY(0)}}"
-        ".c{animation:drop .5s ease-out both}"
-        "@media (prefers-reduced-motion:reduce){.c{animation:none}}"
+        f".c,.u{{{colors}}}"
+        ".c{--cb:#28313b;--ce:var(--c0)}"
+        ".c[class*=' c']{--ce:#125239}"
+        ".u{y:128px;height:3px}"
+        ".s{stroke:#a8deff;stroke-width:.7px}"
+        "@media(prefers-reduced-motion:reduce){"
+        ".c,.s,.u{animation:none!important}.s,.u{display:none}}"
         "</style>"
     )
 
@@ -162,8 +145,7 @@ def build(payload: dict, static: bool) -> str:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" '
         f'aria-label="{payload["total"]} contributions in the last year">'
-        f"{style}"
-        f'<g font-family="{MONO}">{"".join(parts)}</g></svg>'
+        f'<g font-family="{MONO}">{"".join(parts)}</g>{style}</svg>'
     )
 
 
@@ -173,7 +155,10 @@ def main() -> int:
         raise SystemExit("data/contributions.json missing -- run fetch_contributions.py first")
     payload = json.loads(src.read_text(encoding="utf-8"))
     dst = ROOT / "contrib-heatmap.svg"
-    dst.write_text(build(payload, static=os.environ.get("STATIC") == "1"), encoding="utf-8")
+    snake = (ROOT / "snake-dark.svg").read_text(encoding="utf-8")
+    svg = build(payload, snake)
+    ET.fromstring(svg)
+    dst.write_text(svg, encoding="utf-8")
     print(f"wrote {dst}  ({payload['total']} contributions)")
     return 0
 
