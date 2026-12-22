@@ -23,11 +23,11 @@ CARD_COL_W = 490
 USER = "larrymandes"
 HOST = "github"
 ROWS = [
-    ("Building", "Browser games and tiny gadgets"),
-    ("Graphics", "Three.js · WebGL"),
-    ("Hardware", "ESP32-S3 · LVGL"),
-    ("Sound", "Ambient music · cassette textures"),
-    ("GitHub", "@larrymandes"),
+    ("Web", "Building a 3D shooter with Three.js"),
+    ("Hardware", "An AI assistant on an ESP32-S3 keychain"),
+    ("Firmware", "Touch menus and a photo gallery in LVGL"),
+    ("macOS", "Exploring Telegram's UI in Swift"),
+    ("Graphics", "Studying how Loom uses Core Animation"),
 ]
 # ------------------------------------------------------------------------------
 
