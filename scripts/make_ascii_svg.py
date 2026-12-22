@@ -51,6 +51,21 @@ def to_grid(img: Image.Image, cols: int, max_rows: int) -> list[str]:
     return ["".join(RAMP[i] for i in row) for row in idx]
 
 
+def hoodie_mark(static: bool, color: str) -> str:
+    # Trace the five pixel rows on the 460px GitHub avatar, in portrait coordinates.
+    rows = ("M0 -3h2v1h-2Z", "M-1 -2h1v1h-1Z", "M0 -1h1v1H0Z",
+            "M-1 0h1v1h-1Z M1 0h1v1H1Z", "M0 1h1v1H0Z")
+    outline = "#eef5ff" if color == "#000000" else "#070b10"
+    parts = ['<g transform="translate(342 490) rotate(-3) scale(16 15)">']
+    for index, path in enumerate(rows):
+        delay = (40 + 1.35 * index) * STAGGER + ROW_DUR * .62
+        animation = "" if static else f' style="animation:wait {delay:.3f}s step-end"'
+        parts.append(f'<g{animation}><path d="{path}" fill="none" stroke="{outline}" '
+                     f'stroke-width=".44" stroke-linejoin="round"/>'
+                     f'<path d="{path}" fill="{color}"/></g>')
+    return "".join(parts) + "</g>"
+
+
 def build_svg(lines: list[str], static: bool = False) -> str:
     cols = max(len(line) for line in lines)
     width = PAD_X * 2 + cols * CHAR_W
@@ -119,6 +134,8 @@ def main() -> int:
     ap.add_argument("-o", "--out", default="avi-ascii.svg")
     ap.add_argument("--cols", type=int, default=100)
     ap.add_argument("--max-rows", type=int, default=62)
+    ap.add_argument("--hoodie", choices=["light", "black", "green"],
+                    help="Highlight the pixel logo on the 100-column profile avatar")
     args = ap.parse_args()
 
     src = ROOT / args.input if not Path(args.input).is_absolute() else Path(args.input)
@@ -126,7 +143,13 @@ def main() -> int:
 
     lines = to_grid(Image.open(src), args.cols, args.max_rows)
     static = os.environ.get("STATIC") == "1"
-    dst.write_text(build_svg(lines, static), encoding="utf-8")
+    svg = build_svg(lines, static)
+    if args.hoodie:
+        if args.cols != 100 or len(lines) != 55:
+            ap.error("--hoodie requires the square 100-column portrait")
+        color = {"black": "#000000", "light": "#ffffff", "green": "#54ff89"}[args.hoodie]
+        svg = svg.removesuffix("</svg>") + hoodie_mark(static, color) + "</svg>"
+    dst.write_text(svg, encoding="utf-8")
     print(f"wrote {dst}  ({args.cols} cols x {len(lines)} rows)")
     return 0
 

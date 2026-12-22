@@ -8,7 +8,7 @@
 
 <h3><code>larrymandes@github ~ $ whoami</code></h3>
 
-<img src="./whoami-contact.svg" width="860" alt="ASCII portrait and info card" />
+<img src="./whoami-pixel.svg" width="860" alt="ASCII portrait and info card" />
 
 <p><a href="https://t.me/fucklarin"><strong>Message me on Telegram</strong></a></p>
 
