@@ -25,8 +25,9 @@ HOST = "github"
 ROWS = [
     ("About", "Just a vibe coder"),
     ("I build", "Apps, websites and handy scripts"),
-    ("Telegram", "Bots and Mini Apps"),
+    ("Bots", "Telegram bots and Mini Apps"),
     ("I help", "Fix bugs and finish projects"),
+    ("Telegram", "@fucklarin"),
 ]
 # ------------------------------------------------------------------------------
 

@@ -8,7 +8,7 @@ the pair one image: it can never wrap, and it scales down instead of stacking.
 Animations survive -- a nested <svg> keeps its own viewBox, and the SMIL and CSS
 inside each panel still run.
 
-    python scripts/compose_whoami.py   # writes whoami-vibe.svg
+    python scripts/compose_whoami.py   # writes whoami-contact.svg
 """
 
 import math
@@ -67,7 +67,7 @@ def main() -> int:
         f'viewBox="0 0 {TARGET_W} {height}" role="img" '
         f'aria-label="ASCII portrait and info card">{"".join(body)}</svg>'
     )
-    dst = ROOT / "whoami-vibe.svg"
+    dst = ROOT / "whoami-contact.svg"
     dst.write_text(out, encoding="utf-8")
     print(f"wrote {dst}  ({TARGET_W}x{height})")
     return 0
