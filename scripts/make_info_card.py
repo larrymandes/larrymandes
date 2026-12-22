@@ -23,10 +23,10 @@ CARD_COL_W = 490
 USER = "larrymandes"
 HOST = "github"
 ROWS = [
-    ("Кто я", "Просто вайбкодер"),
-    ("Делаю", "Сайты, приложения и всякие скрипты"),
-    ("Telegram", "Боты и мини-аппы"),
-    ("Помогаю", "Допилить проект или пофиксить баги"),
+    ("About", "Just a vibe coder"),
+    ("I build", "Apps, websites and handy scripts"),
+    ("Telegram", "Bots and Mini Apps"),
+    ("I help", "Fix bugs and finish projects"),
 ]
 # ------------------------------------------------------------------------------
 

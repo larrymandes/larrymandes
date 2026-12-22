@@ -8,7 +8,7 @@
 
 <h3><code>larrymandes@github ~ $ whoami</code></h3>
 
-<img src="./whoami.svg" width="860" alt="ASCII portrait and info card" />
+<img src="./whoami-vibe.svg" width="860" alt="ASCII portrait and info card" />
 
 <br>
 
