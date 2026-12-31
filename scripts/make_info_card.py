@@ -23,10 +23,10 @@ CARD_COL_W = 490
 USER = "larrymandes"
 HOST = "github"
 ROWS = [
-    ("About", "Just a vibe coder"),
-    ("I build", "Apps, websites and handy scripts"),
-    ("Bots", "Telegram bots and Mini Apps"),
-    ("I help", "Fix bugs and finish projects"),
+    ("About", "18-year-old vibe coder from the Urals"),
+    ("Building", "PawlyGram · Telegram with Clips"),
+    ("Platforms", "iOS, Android and Windows"),
+    ("Also", "Telegram bots, Mini Apps and websites"),
     ("Telegram", "@fucklarin"),
 ]
 # ------------------------------------------------------------------------------
